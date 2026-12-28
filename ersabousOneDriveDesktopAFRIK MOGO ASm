@@ -1,0 +1,227 @@
+[1mdiff --git a/app.py b/app.py[m
+[1mindex 1d15433..034a6ba 100644[m
+[1m--- a/app.py[m
+[1m+++ b/app.py[m
+[36m@@ -36,14 +36,10 @@[m [mdef datos_paypal():[m
+ # ============================================================[m
+ [m
+ DATABASE = "pedidos.db"[m
+[31m-[m
+[31m-[m
+ def conectar_db():[m
+     conexion = sqlite3.connect(DATABASE)[m
+     conexion.row_factory = sqlite3.Row[m
+     return conexion[m
+[31m-[m
+[31m-[m
+ def crear_base_datos():[m
+ [m
+     conexion = conectar_db()[m
+[36m@@ -437,40 +433,54 @@[m [mdef pedido():[m
+ [m
+ # PAYPAL - CREAR ORDEN[m
+ # ============================================================[m
+[31m-[m
+ @app.route("/api/paypal/create-order", methods=["POST"])[m
+ def crear_orden_paypal():[m
+[32m+[m[32m    carrito = session.get("carrito", {})[m
+[32m+[m
+[32m+[m[32m    if not carrito:[m
+[32m+[m[32m        return {"error": "El carrito está vacío."}, 400[m
+[32m+[m
+     datos_cliente = request.get_json(silent=True) or {}[m
+ [m
+     nombre_cliente = datos_cliente.get("nombre", "").strip()[m
+     telefono = datos_cliente.get("telefono", "").strip()[m
+     direccion = datos_cliente.get("direccion", "").strip()[m
+     ciudad = datos_cliente.get("ciudad", "").strip()[m
+[31m-[m
+[31m-    if not nombre_cliente or not telefono or not direccion or not ciudad:[m
+[31m-        return {"error": "Por favor, completa todos los datos del cliente."}, 400[m
+[32m+[m[32m    codigo_postal = datos_cliente.get("codigo_postal", "").strip()[m
+[32m+[m
+[32m+[m[32m    if ([m
+[32m+[m[32m        not nombre_cliente[m
+[32m+[m[32m        or not telefono[m
+[32m+[m[32m        or not direccion[m
+[32m+[m[32m        or not ciudad[m
+[32m+[m[32m        or not codigo_postal[m
+[32m+[m[32m    ):[m
+[32m+[m[32m        return {[m
+[32m+[m[32m            "error": "Por favor, completa todos los datos del cliente."[m
+[32m+[m[32m        }, 400[m
+ [m
+     session["datos_cliente_paypal"] = {[m
+         "nombre": nombre_cliente,[m
+         "telefono": telefono,[m
+         "direccion": direccion,[m
+[31m-        "ciudad": ciudad[m
+[32m+[m[32m        "ciudad": ciudad,[m
+[32m+[m[32m        "codigo_postal": codigo_postal[m
+     }[m
+[31m-    carrito = session.get("carrito", {})[m
+[31m-[m
+[31m-    if not carrito:[m
+[31m-        return {"error": "El carrito está vacío"}, 400[m
+ [m
+     productos = obtener_productos()[m
+[31m-    total = 0[m
+[32m+[m[32m    subtotal = 0[m
+ [m
+     for producto in productos:[m
+         nombre = producto["nombre"][m
+ [m
+         if nombre in carrito:[m
+             cantidad = carrito[nombre][m
+[31m-            total += producto["precio"] * cantidad[m
+[32m+[m[32m            subtotal += producto["precio"] * cantidad[m
+[32m+[m
+[32m+[m[32m    # Coste de envío para España peninsular[m
+[32m+[m[32m    coste_envio = 13.90[m
+ [m
+[32m+[m[32m    total = subtotal + coste_envio[m
+     total = f"{total:.2f}"[m
+ [m
+     order_request = OrderRequest([m
+[36m@@ -486,152 +496,15 @@[m [mdef crear_orden_paypal():[m
+     )[m
+ [m
+     try:[m
+[31m-        respuesta = paypal_client.orders.create_order({[m
+[31m-            "body": order_request[m
+[31m-        })[m
+[31m-                                                [m
+[31m-        return {"id": respuesta.body.id}[m
+[31m-[m
+[31m-    except Exception as e:[m
+[31m-        return {"error": str(e)}, 500[m
+[31m-[m
+[31m-[m
+[31m-# ============================================================[m
+[31m-# PAYPAL - CAPTURAR ORDEN[m
+[31m-# ============================================================[m
+[31m-[m
+[31m-@app.route("/api/paypal/capture-order/<order_id>", methods=["POST"])[m
+[31m-def capturar_orden_paypal(order_id):[m
+[31m-[m
+[31m-    try:[m
+[31m-        respuesta = paypal_client.orders.capture_order({[m
+[31m-            "id": order_id[m
+[31m-        })[m
+[31m-[m
+[31m-        estado = respuesta.body.status[m
+[31m-[m
+[31m-        if estado != "COMPLETED":[m
+[31m-            return {[m
+[31m-                "error": "El pago no se ha completado.",[m
+[31m-                "estado": estado[m
+[31m-            }, 400[m
+[31m-[m
+[31m-        datos_cliente = session.get("datos_cliente_paypal")[m
+[31m-[m
+[31m-        if not datos_cliente:[m
+[31m-            return {"error": "No se encontraron los datos del cliente."}, 400[m
+[31m-[m
+[31m-        carrito = session.get("carrito", {})[m
+[31m-[m
+[31m-        if not carrito:[m
+[31m-            return {"error": "El carrito está vacío."}, 400[m
+[31m-[m
+[31m-        productos = obtener_productos()[m
+[31m-        productos_carrito = [][m
+[31m-        total = 0[m
+[31m-[m
+[31m-        for producto in productos:[m
+[31m-[m
+[31m-            nombre = producto["nombre"][m
+[31m-[m
+[31m-            if nombre in carrito:[m
+[31m-[m
+[31m-                cantidad = carrito[nombre][m
+[31m-                subtotal = producto["precio"] * cantidad[m
+[31m-[m
+[31m-                productos_carrito.append({[m
+[31m-                    "nombre": nombre,[m
+[31m-                    "precio": producto["precio"],[m
+[31m-                    "cantidad": cantidad,[m
+[31m-                    "subtotal": subtotal[m
+[31m-                })[m
+[31m-[m
+[31m-                total += subtotal[m
+[31m-[m
+[31m-        total = round(total, 2)[m
+[31m-[m
+[31m-        fecha = datetime.now().strftime("%d/%m/%Y %H:%M")[m
+[31m-[m
+[31m-        conexion = conectar_db()[m
+[31m-[m
+[31m-        cursor = conexion.execute("""[m
+[31m-            INSERT INTO pedidos[m
+[31m-            (nombre, telefono, direccion, ciudad, total, fecha)[m
+[31m-            VALUES (?, ?, ?, ?, ?, ?)[m
+[31m-        """, ([m
+[31m-            datos_cliente["nombre"],[m
+[31m-            datos_cliente["telefono"],[m
+[31m-            datos_cliente["direccion"],[m
+[31m-            datos_cliente["ciudad"],[m
+[31m-            total,[m
+[31m-            fecha[m
+[31m-        ))[m
+[31m-[m
+[31m-        pedido_id = cursor.lastrowid[m
+[31m-[m
+[31m-        for producto in productos_carrito:[m
+[31m-[m
+[31m-            conexion.execute("""[m
+[31m-                INSERT INTO productos_pedido[m
+[31m-                (pedido_id, nombre, precio, cantidad, subtotal)[m
+[31m-                VALUES (?, ?, ?, ?, ?)[m
+[31m-            """, ([m
+[31m-                pedido_id,[m
+[31m-                producto["nombre"],[m
+[31m-                producto["precio"],[m
+[31m-                producto["cantidad"],[m
+[31m-                producto["subtotal"][m
+[31m-            ))[m
+[31m-[m
+[31m-            conexion.execute("""[m
+[31m-                UPDATE stock[m
+[31m-                SET cantidad = cantidad - ?[m
+[31m-                WHERE nombre = ?[m
+[31m-            """, ([m
+[31m-                producto["cantidad"],[m
+[31m-                producto["nombre"][m
+[31m-            ))[m
+[31m-[m
+[31m-        conexion.commit()[m
+[31m-        conexion.close()[m
+[31m-[m
+[31m-        session["carrito"] = {}[m
+[31m-        session.pop("datos_cliente_paypal", None)[m
+[32m+[m[32m        respuesta = paypal_client.orders.create_order([m
+[32m+[m[32m            {"body": order_request}[m
+[32m+[m[32m        )[m
+ [m
+[31m-        return {[m
+[31m-            "estado": "COMPLETED",[m
+[31m-            "pedido_id": pedido_id[m
+[31m-        }[m
+[32m+[m[32m        return {"id": respuesta.body.id}[m
+ [m
+     except Exception as e:[m
+         return {"error": str(e)}, 500[m
+[31m-    # ============================================================[m
+[31m-# INICIAR SERVIDOR[m
+[31m-# ============================================================[m
+[31m-@app.route("/pedido/confirmado/<int:pedido_id>")[m
+[31m-def pedido_confirmado(pedido_id):[m
+[31m-[m
+[31m-    conexion = conectar_db()[m
+[31m-[m
+[31m-    pedido = conexion.execute("""[m
+[31m-        SELECT nombre, total[m
+[31m-        FROM pedidos[m
+[31m-        WHERE id = ?[m
+[31m-    """, (pedido_id,)).fetchone()[m
+[31m-[m
+[31m-    conexion.close()

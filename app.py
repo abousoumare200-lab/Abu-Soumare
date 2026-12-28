@@ -185,36 +185,44 @@ PRECIOS = {
 
 
 
+
 def obtener_productos():
+
     carpeta = os.path.join(app.static_folder, "images")
+
     extensiones = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+
     stock_dict = obtener_stock_dict()
+
     vistos = set()
+
     productos = []
 
     agotados_manuales = [
-        "Agbada Imperial Algodón Blanco Ceremonial",
-        "Set 3PCS Dashiki Agbada Verde Turquesa"
-    ]
+    "Agbada Imperial Algodón Blanco Ceremonial",
+    "Set 3PCS Dashiki Agbada Verde Turquesa",
+    "H & D New Style African Men Outfit Agbada Riche Cotton Clothing Men Agbada",
+    "Conjunto Bazin Riche Azul Cobalto"
+]
 
     for archivo in os.listdir(carpeta):
+
         if not archivo.lower().endswith(extensiones):
             continue
 
         clave = os.path.splitext(archivo)[0]
+
         info = PRECIOS.get(
             clave,
             {"nombre": clave, "precio": 50, "talla": "Única"}
         )
 
         nombre = info["nombre"]
+
         agotado = (
             stock_dict.get(nombre, 0) <= 0
             or nombre in agotados_manuales
         )
-
-        if agotado and nombre not in agotados_manuales:
-            continue
 
         if nombre in vistos:
             continue

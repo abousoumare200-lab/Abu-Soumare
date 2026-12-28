@@ -39,13 +39,18 @@
 
             <p>Talla: {{ producto.talla }}</p>
 
-{% if not producto.agotado %}
+{% if producto.stock > 0 and not producto.agotado %}
+
     <p>Quedan {{ producto.stock }} unidad(es)</p>
+
     <a href="{{ url_for('agregar', nombre=producto.nombre) }}">
-        <button>Comprar</button>
+        <button class="btn-comprar">Comprar</button>
     </a>
+
 {% else %}
-    <p>❌ AGOTADO</p>
+
+    <p class="agotado">❌ AGOTADO</p>
+
 {% endif %}
 </article>
 {% endfor %}
