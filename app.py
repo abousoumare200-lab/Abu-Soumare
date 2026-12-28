@@ -201,6 +201,7 @@ def obtener_productos():
     agotados_manuales = [
     "Agbada Imperial Algodón Blanco Ceremonial",
     "Set 3PCS Dashiki Agbada Verde Turquesa",
+    "Set 3PCS Dashiki Agbada Verde Turquesa - Talla XL",
     "H & D New Style African Men Outfit Agbada Riche Cotton Clothing Men Agbada",
     "Conjunto Bazin Riche Azul Cobalto"
 ]
